@@ -79,8 +79,11 @@ def main() -> None:
     )
     arguments = parser.parse_args()
     initialise_database()
-    initialise_animals_table()
-    initialise_matching_tables()
+    # User inspection only needs the users table; avoid unrelated match migrations.
+    if arguments.table != "users":
+        initialise_animals_table()
+    if arguments.table in ("summary", "responses", "matches"):
+        initialise_matching_tables()
 
     print(f"Database: {DATABASE_PATH}")
     if arguments.table == "users":
