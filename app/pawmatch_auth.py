@@ -191,17 +191,21 @@ def validate_login(identifier: str, password: str) -> tuple[dict[str, str], str]
 
 def hash_password(password: str) -> str:
     """Return a salted Argon2id hash; the plain password is never stored."""
+    # Generate a salted Argon2id hash instead of saving the plaintext password.
     return _ARGON2_HASHER.hash(password)
 
 
 def verify_password(password: str, stored_value: str) -> bool:
     """Verify Argon2id hashes and retain compatibility with legacy scrypt users."""
+    # Check hashes created using the current Argon2id method.
     if stored_value.startswith("$argon2id$"):
         try:
             return _ARGON2_HASHER.verify(stored_value, password)
+        # An incorrect password or invalid hash must fail authentication safely.
         except (InvalidHashError, VerificationError, VerifyMismatchError):
             return False
 
+    # Support passwords saved with the older scrypt format before Argon2id was introduced.
     try:
         scheme, n, r, p, salt_hex, hash_hex = stored_value.split("$")
         if scheme != "scrypt":
@@ -215,6 +219,7 @@ def verify_password(password: str, stored_value: str) -> bool:
             p=int(p),
             dklen=len(bytes.fromhex(hash_hex)),
         )
+        # Compare the calculated and stored hashes without a normal string comparison.
         return hmac.compare_digest(calculated_hash.hex(), hash_hex)
     except (ValueError, TypeError):
         return False
@@ -243,6 +248,7 @@ def create_user(name: str, email: str, age: int, password: str) -> tuple[bool, s
 def authenticate_user(identifier: str, password: str) -> dict[str, Any] | None:
     """Return safe user details when the supplied login is correct."""
     cleaned_identifier = identifier.strip().lower()
+    # Find the matching account using a parameterised SQLite query.
     with get_connection() as connection:
         row = connection.execute(
             """
@@ -253,9 +259,11 @@ def authenticate_user(identifier: str, password: str) -> dict[str, Any] | None:
             (cleaned_identifier, cleaned_identifier),
         ).fetchone()
 
+    # Reject missing accounts or passwords that do not match the saved hash.
     if row is None or not verify_password(password, row["password_hash"]):
         return None
 
+    # Return user details for the session without exposing the password hash.
     return {
         "user_id": row["user_id"],
         "name": row["name"],
