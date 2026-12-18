@@ -165,12 +165,15 @@ def validate_registration(
 
 def validate_login(identifier: str, password: str) -> tuple[dict[str, str], str]:
     """Validate an email address or username plus password."""
+    # Remove surrounding spaces and ignore case when checking the login identifier.
     cleaned_identifier = identifier.strip().lower()
     errors: dict[str, str] = {}
 
+    # Check that the user entered an identifier before checking its format.
     if not cleaned_identifier:
         errors["identifier"] = "Enter your email address or username."
     elif "@" in cleaned_identifier:
+        # Emails and usernames have different format rules.
         if EMAIL_PATTERN.fullmatch(cleaned_identifier) is None:
             errors["identifier"] = "Enter a valid email address."
     elif USERNAME_PATTERN.fullmatch(cleaned_identifier) is None:
@@ -178,9 +181,11 @@ def validate_login(identifier: str, password: str) -> tuple[dict[str, str], str]
             "A username must contain 3-30 letters, numbers or underscores."
         )
 
+    # Reject a blank password; the actual password check happens during authentication.
     if not password:
         errors["password"] = "Enter your password."
 
+    # Return field-specific errors and the cleaned identifier to the login page.
     return errors, cleaned_identifier
 
 
