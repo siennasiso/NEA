@@ -15,10 +15,12 @@ st.set_page_config(
 initialise_database()
 apply_pawmatch_style()
 
+# Initialize login status for visitors who do not yet have a session.
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
 
 
+# Redirect authenticated users based on their account role.
 if st.session_state.logged_in:
     if st.session_state.get("role") == "admin":
         st.switch_page("pages/7_Admin_Dashboard.py")
@@ -26,6 +28,7 @@ if st.session_state.logged_in:
 else:
 
     with st.container(key="auth_card"):
+        # Separate PawMatch information from the login form for a clearer layout.
         left, right = st.columns([1.05, 0.95], gap="large")
 
         with left:
@@ -59,8 +62,10 @@ else:
                     unsafe_allow_html=True,
                 )
 
+                # Keep validation messages visible after Streamlit reruns the page.
                 previous_errors = st.session_state.get("login_errors", {})
 
+                # Submit the identifier and password together rather than on every edit.
                 with st.form("login_form", clear_on_submit=False, border=False):
                     with st.container(
                         key=(
@@ -88,6 +93,7 @@ else:
                             else "login_password_field"
                         )
                     ):
+                        # Mask the password characters on screen while the user types.
                         password = st.text_input(
                             "Password",
                             type="password",
@@ -109,11 +115,14 @@ else:
                     )
 
                 if submitted:
+                    # Check input presence and format before checking stored credentials.
                     errors, cleaned_identifier = validate_login(identifier, password)
                     if errors:
+                        # Show field-specific errors and stop the login attempt.
                         st.session_state.login_errors = errors
                         st.rerun()
 
+                    # Verify the credentials against the registered account details.
                     user = authenticate_user(cleaned_identifier, password)
                     if user is None:
                         st.session_state.login_errors = {
@@ -121,6 +130,7 @@ else:
                         }
                         st.rerun()
 
+                    # Save the authenticated user in session state for page access.
                     st.session_state.login_errors = {}
                     st.session_state.logged_in = True
                     st.session_state.user_id = user["user_id"]
@@ -134,5 +144,6 @@ else:
                     unsafe_allow_html=True,
                 )
 
+                # Let new visitors navigate to the registration page.
                 if st.button("Create an account", key="secondary_button", width="stretch"):
                     st.switch_page("pages/2_Registration.py")
