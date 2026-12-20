@@ -151,6 +151,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
     error_key = f"{prefix}_errors"
     errors: dict[str, str] = st.session_state.get(error_key, {})
 
+    # Use existing details for edits, or defaults when adding a new animal.
     defaults: dict[str, Any] = record or {
         "name": "",
         "species": "Dog",
@@ -188,6 +189,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
     )
     render_validation_errors(errors)
 
+    # Group all animal inputs in one form for a single submission.
     with st.form(f"{prefix}_form", clear_on_submit=False, border=False):
         st.markdown("<p class='admin-form-section'>Basic profile</p>", unsafe_allow_html=True)
         c1, c2, c3 = st.columns([1.2, 1, 0.85], gap="medium")
@@ -218,6 +220,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
                 key=f"{prefix}_age",
             )
 
+        # Collect requirements used by the compatibility algorithm.
         st.markdown("<p class='admin-form-section'>Matching requirements</p>", unsafe_allow_html=True)
         m1, m2, m3 = st.columns(3, gap="medium")
         with m1:
@@ -281,6 +284,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
                 unsafe_allow_html=True,
             )
 
+        # Collect the public description and animal photograph.
         st.markdown("<p class='admin-form-section'>Public profile</p>", unsafe_allow_html=True)
         description = st.text_area(
             "Description", value=str(defaults.get("description", "")), height=145,
@@ -296,6 +300,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             key=f"{prefix}_image_upload",
             help="An image is required for new animal records.",
         )
+        # Submit the completed form for validation before saving.
         submitted = st.form_submit_button(
             "Save animal record" if mode == "add" else "Save changes",
             type="primary", icon="💾", width="stretch",
