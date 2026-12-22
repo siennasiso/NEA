@@ -348,11 +348,14 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             st.error(f"The image could not be saved: {error}")
             return
     if mode == "add":
+        # Pass the validated animal details to the database insertion function.
         success, new_id, message = create_animal(cleaned)
         if success:
+            # Store confirmation and select the newly created animal in Manage Animals.
             st.session_state.admin_flash = f"{cleaned['name']} was added as animal record #{new_id}."
             st.session_state.admin_selected_animal_id = new_id
             st.session_state.admin_view = "manage"
+            # Refresh the dashboard to display the saved record.
             st.rerun()
     else:
         success, message = update_animal(int(animal_id), cleaned)

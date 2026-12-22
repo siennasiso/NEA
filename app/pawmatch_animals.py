@@ -323,6 +323,7 @@ def validate_animal(values: dict[str, Any]) -> tuple[dict[str, str], dict[str, A
 
 
 def _database_values(animal: dict[str, Any]) -> tuple[Any, ...]:
+    # Match the order of the columns in the INSERT statement below.
     return (
         animal["name"],
         animal["species"],
@@ -346,6 +347,7 @@ def _database_values(animal: dict[str, Any]) -> tuple[Any, ...]:
 def create_animal(animal: dict[str, Any]) -> tuple[bool, int | None, str]:
     try:
         with get_connection() as connection:
+            # Use placeholders to keep the animal values separate from the SQL query.
             cursor = connection.execute(
                 """
                 INSERT INTO animals (
@@ -358,9 +360,11 @@ def create_animal(animal: dict[str, Any]) -> tuple[bool, int | None, str]:
                 """,
                 _database_values(animal),
             )
+            # Retrieve the unique ID automatically generated for the new record.
             animal_id = int(cursor.lastrowid)
         return True, animal_id, ""
     except sqlite3.IntegrityError:
+        # Return an error if database constraints reject the record.
         return False, None, "The record could not be saved because one or more values were invalid."
     except sqlite3.Error:
         return False, None, "The database is unavailable. Please try again."
