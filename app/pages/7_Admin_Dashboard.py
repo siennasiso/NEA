@@ -545,6 +545,7 @@ with st.container(key="admin_page_shell"):
                 search = st.text_input("Search by name or breed", placeholder="Search animal records...", key="admin_search")
             with f2:
                 species_filter = st.selectbox("Species", ("All species", *SPECIES), key="admin_species_filter")
+        # Retrieve the animals matching the selected search and species filter.
         records = fetch_animals(search, species_filter)
         with st.container(key="admin_manage_table", border=True):
             st.markdown(
@@ -560,21 +561,26 @@ with st.container(key="admin_page_shell"):
                 st.info("No animal records match the selected search and filters.")
 
         if records:
+            # Use unique animal IDs to distinguish records with the same name.
             ids = [int(r["animal_id"]) for r in records]
+            # Map each ID to its record for readable drop-down labels.
             lookup = {int(r["animal_id"]): r for r in records}
             state_id = st.session_state.get("admin_selected_animal_id")
             selected_index = ids.index(int(state_id)) if state_id in ids else 0
+            # Let the admin choose the record using its ID, name and species.
             selected_id = st.selectbox(
                 "Select a record to edit", ids, index=selected_index,
                 format_func=lambda i: f"#{i} — {lookup[i]['name']} ({lookup[i]['species']})",
                 key="admin_record_selector",
             )
             st.session_state.admin_selected_animal_id = int(selected_id)
+            # Load the full saved record before displaying the edit form.
             selected = fetch_animal(int(selected_id))
             if selected:
                 edit_tab, delete_tab = st.tabs(["Edit selected record", "Delete selected record"])
                 with edit_tab:
                     with st.container(key="admin_edit_card", border=True):
+                        # Reuse the form and pre-fill it with this animal’s saved values.
                         render_animal_form("edit", selected)
                 with delete_tab:
                     with st.container(key="admin_delete_card", border=True):
