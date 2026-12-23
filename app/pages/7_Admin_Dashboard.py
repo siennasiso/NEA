@@ -314,6 +314,12 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             type="primary", icon="💾", width="stretch",
         )
 
+    # Place edit confirmations immediately below the Save changes button.
+    if mode == "edit":
+        saved_notice = st.session_state.pop(f"{prefix}_saved_notice", None)
+        if saved_notice:
+            st.success(str(saved_notice), icon="✅")
+
     if not submitted:
         return
 
@@ -370,7 +376,8 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
         # Save the edited fields to the selected animal instead of inserting a new row.
         success, message = update_animal(int(animal_id), cleaned)
         if success:
-            st.session_state.admin_flash = f"{cleaned['name']}'s record was updated."
+            # Preserve the message through the rerun, then show it under the form.
+            st.session_state[f"{prefix}_saved_notice"] = f"{cleaned['name']}'s record was updated."
             st.rerun()
     st.error(message)
 
