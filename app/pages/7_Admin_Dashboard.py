@@ -313,12 +313,11 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             "Save animal record" if mode == "add" else "Save changes",
             type="primary", icon="💾", width="stretch",
         )
-
-    # Place edit confirmations immediately below the Save changes button.
-    if mode == "edit":
-        saved_notice = st.session_state.pop(f"{prefix}_saved_notice", None)
-        if saved_notice:
-            st.success(str(saved_notice), icon="✅")
+        # Display the edit confirmation directly beneath its Save changes button.
+        if mode == "edit":
+            saved_notice = st.session_state.pop(f"{prefix}_saved_notice", None)
+            if saved_notice:
+                st.success(str(saved_notice), icon="✅")
 
     if not submitted:
         return
@@ -461,9 +460,8 @@ with st.container(key="admin_page_shell"):
         if st.button("＋ Add new animal", key="admin_header_add", type="primary", width="stretch"):
             change_view("add")
 
+    # Add and delete messages belong in Manage Animals, not the page header.
     flash = st.session_state.pop("admin_flash", None)
-    if flash:
-        st.success(str(flash), icon="✅")
 
     metric_cols = st.columns(2, gap="medium")
     with metric_cols[0]:
@@ -547,9 +545,6 @@ with st.container(key="admin_page_shell"):
                     change_view("add")
 
     elif current_view == "manage":
-        # Keep the message's space when it clears, or the page jumps back to the Edit tab.
-        if not flash:
-            st.empty()
         st.markdown(
             """
             <div class="admin-section-heading">
@@ -559,6 +554,9 @@ with st.container(key="admin_page_shell"):
             """,
             unsafe_allow_html=True,
         )
+        # Keep add/delete confirmation near the records; edit confirmation stays below Save changes.
+        if flash:
+            st.success(str(flash), icon="✅")
         with st.container(key="admin_filter_card", border=True):
             f1, f2 = st.columns([1.7, 0.8], gap="medium")
             with f1:
