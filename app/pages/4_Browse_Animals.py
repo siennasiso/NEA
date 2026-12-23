@@ -6,18 +6,20 @@ import html
 
 import streamlit as st
 
-from pawmatch_animals import SPECIES, animal_image_path, fetch_animal, fetch_animals, format_age, seed_demo_animals, validate_animal_search
-from pawmatch_matching import fetch_latest_matches
-from pawmatch_style import apply_questionnaire_matches_style, signed_in_main_column
+from pawmatch_animals import SPECIES, animal_image_path, fetch_animal, fetch_animals, format_age, initialise_animals_table, validate_animal_search
+from pawmatch_matching import calculate_match, fetch_latest_response
+from pawmatch_style import GUIDANCE_NOTE, apply_questionnaire_matches_style, signed_in_main_column
 
 st.set_page_config(page_title="PawMatch | Browse animals", page_icon="🐾", layout="wide")
+# Only signed-in adopters can use this page. Admins go to their own dashboard.
 if not st.session_state.get("logged_in", False):
     st.switch_page("app.py")
 if st.session_state.get("role") == "admin":
     st.switch_page("pages/7_Admin_Dashboard.py")
 
 apply_questionnaire_matches_style("browse")
-seed_demo_animals()
+# Only create the table. Adding sample animals here would bring back deleted records.
+initialise_animals_table()
 
 
 def _show_profile(animal_id: int) -> None:
@@ -38,6 +40,7 @@ main_column = signed_in_main_column()
 with main_column:
     with st.container(key="design_main"):
         selected_id = st.session_state.get("browse_animal_id") or st.query_params.get("animal")
+        # Look the animal up by ID so two animals with one name are not mixed up.
         selected_animal = fetch_animal(int(selected_id)) if selected_id else None
 
         if selected_animal is not None:
@@ -67,9 +70,18 @@ with main_column:
                     with column:
                         st.markdown(f'<div class="profile-fact"><strong>{html.escape(str(value))}</strong>{label}</div>', unsafe_allow_html=True)
 
-                score = next((float(match["compatibility_score"]) for match in fetch_latest_matches(int(st.session_state.user_id)) if int(match["animal_id"]) == int(selected_animal["animal_id"])), None)
-                score_text = f"{score:.1f}% compatible" if score is not None else "Complete the questionnaire to see compatibility"
+                # Compare this animal with the adopter's newest answers, if there are any.
+                response = fetch_latest_response(int(st.session_state.user_id))
+                result = calculate_match(selected_animal, response) if response else None
+                score_text = f"{result['compatibility_score']:.1f}% · {result['match_category']}" if result else "Complete the questionnaire to see compatibility"
                 st.markdown(f'<div class="needs-card"><h2>Your compatibility</h2><p class="need-line"><strong>{score_text}</strong></p></div>', unsafe_allow_html=True)
+                if result:
+                    # Warn the adopter and explain each requirement their home does not meet.
+                    if not result["is_eligible"]:
+                        st.warning("Not recommended for your home.", icon="⚠️")
+                    for reason in result["unmet_requirements"]:
+                        st.markdown(f'<p class="unmet-line">{html.escape(reason)}</p>', unsafe_allow_html=True)
+                    st.caption(GUIDANCE_NOTE)
 
             st.markdown(
                 f"""
@@ -103,6 +115,7 @@ with main_column:
                     st.write("")
                     st.button("Clear filters", on_click=_clear_filters, width="stretch")
 
+            # Validate the search before it is used in the database query.
             search_errors, filters = validate_animal_search(search, species, size)
             if search_errors:
                 st.error("Please correct the search or filter values.")
@@ -114,15 +127,18 @@ with main_column:
                     size=filters["size"],
                 )
             st.markdown(f'<p class="browse-section-title">Animals · {len(animals)}</p>', unsafe_allow_html=True)
+            # Explain an empty result so it does not look like an error.
             if not animals:
                 st.info("No animal profiles match those filters.")
             else:
+                # Show the animals in rows of three cards.
                 for row_start in range(0, len(animals), 3):
                     columns = st.columns(3, gap="medium")
                     for column, animal in zip(columns, animals[row_start:row_start + 3]):
                         with column:
                             with st.container(key=f"animal_card_{animal['animal_id']}"):
                                 portrait = animal_image_path(animal["name"], animal.get("image"))
+                                # Use an icon if the animal has no picture.
                                 if portrait.exists():
                                     st.image(str(portrait), width="stretch", alt=f"Cartoon portrait of {animal['name']}")
                                 else:
@@ -132,5 +148,6 @@ with main_column:
                                     f"""<div class="animal-card-copy"><h3>{html.escape(str(animal['name']))}</h3><p class="animal-breed">{html.escape(str(animal['species']))} · {html.escape(str(animal['breed']))}</p><p class="animal-facts">{format_age(animal['age_years'])} · {html.escape(str(animal['sex']))} · {html.escape(str(animal['size']))}</p><p class="animal-description">{html.escape(str(animal['description']))}</p></div>""",
                                     unsafe_allow_html=True,
                                 )
+                                # The animal ID makes each button key unique.
                                 if st.button("View profile", key=f"view_profile_{animal['animal_id']}", width="stretch"):
                                     _show_profile(int(animal["animal_id"]))

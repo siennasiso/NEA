@@ -9,7 +9,14 @@ APP_DIRECTORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP_DIRECTORY))
 
 import pawmatch_auth
-from pawmatch_animals import fetch_animals, initialise_animals_table, seed_demo_animals
+from pawmatch_animals import (
+    delete_animal,
+    fetch_animal,
+    fetch_animals,
+    initialise_animals_table,
+    seed_demo_animals,
+    update_animal,
+)
 from pawmatch_auth import authenticate_user, create_user, initialise_database
 from pawmatch_matching import (
     MINIMUM_RECOMMENDATION_SCORE,
@@ -18,6 +25,7 @@ from pawmatch_matching import (
     fetch_latest_matches,
     fetch_latest_response,
     initialise_matching_tables,
+    refresh_latest_matches,
     save_questionnaire_response,
     validate_questionnaire,
     _match_category,
@@ -151,6 +159,32 @@ class MatchingTests(unittest.TestCase):
             for match in displayed
         ]
         self.assertEqual(ranking_keys, sorted(ranking_keys, reverse=True))
+
+    def test_editing_an_animal_updates_saved_matches(self) -> None:
+        """Lowering the time an animal can be left alone removes it from the matches."""
+        response_id = save_questionnaire_response(self.user_id, self.answers)
+        calculate_and_store_matches(response_id, self.answers)
+        animal_id = int(fetch_latest_matches(self.user_id)[0]["animal_id"])
+
+        animal = fetch_animal(animal_id)
+        animal["max_hours_left_alone"] = 1
+        success, message = update_animal(animal_id, animal)
+        self.assertTrue(success, message)
+
+        match_ids = [match["animal_id"] for match in refresh_latest_matches(self.user_id)]
+        self.assertNotIn(animal_id, match_ids)
+
+    def test_deleted_animal_is_removed_from_matches(self) -> None:
+        """A deleted animal is not left behind in the adopter's results."""
+        response_id = save_questionnaire_response(self.user_id, self.answers)
+        calculate_and_store_matches(response_id, self.answers)
+        animal_id = int(fetch_latest_matches(self.user_id)[0]["animal_id"])
+
+        success, message = delete_animal(animal_id)
+        self.assertTrue(success, message)
+
+        match_ids = [match["animal_id"] for match in refresh_latest_matches(self.user_id)]
+        self.assertNotIn(animal_id, match_ids)
 
 
 if __name__ == "__main__":

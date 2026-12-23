@@ -10,11 +10,13 @@ from pawmatch_matching import fetch_latest_response
 from pawmatch_style import apply_questionnaire_matches_style, signed_in_main_column
 
 st.set_page_config(page_title="PawMatch | My account", page_icon="👤", layout="wide")
+# Only signed-in adopters can use this page. Admins go to their own dashboard.
 if not st.session_state.get("logged_in", False):
     st.switch_page("app.py")
 if st.session_state.get("role") == "admin":
     st.switch_page("pages/7_Admin_Dashboard.py")
 
+# A saved response means the matches page can be unlocked.
 response = fetch_latest_response(int(st.session_state.user_id))
 matches_ready = response is not None
 if matches_ready:
@@ -30,6 +32,7 @@ with main_column:
         if st.button("← Back to home", key="page_back"):
             st.switch_page("pages/1_Home.py")
         st.markdown('<div class="flow-page-header"><div><h1>My account</h1><p>Your PawMatch profile and personalised results.</p></div></div>', unsafe_allow_html=True)
+        # Show the account details held in the login session. The password is never shown.
         st.markdown(
             f"""
             <div class="account-card">
@@ -42,6 +45,7 @@ with main_column:
             unsafe_allow_html=True,
         )
         st.markdown('<p class="browse-section-title">My matches</p>', unsafe_allow_html=True)
+        # The button stays disabled until the questionnaire is complete.
         if st.button(
             "View my matches" if matches_ready else "Complete questionnaire to unlock matches",
             key="view_matches_primary",

@@ -102,6 +102,7 @@ def _migrate_animals_table(connection: sqlite3.Connection) -> None:
         return
 
     def source(new_name: str, old_name: str, fallback: str) -> str:
+        """Pick the new column if it exists, then the old one, then a default value."""
         if new_name in columns:
             return new_name
         if old_name in columns:
@@ -166,6 +167,7 @@ def initialise_animals_table() -> None:
 
 
 def _clean_text(value: Any) -> str:
+    """Remove spaces from both ends and repeated spaces between words."""
     return " ".join(str(value or "").strip().split())
 
 
@@ -398,17 +400,22 @@ def update_animal(animal_id: int, animal: dict[str, Any]) -> tuple[bool, str]:
 
 
 def delete_animal(animal_id: int) -> tuple[bool, str]:
+    """Delete one animal by its ID and return whether it worked, with any message."""
     try:
         with get_connection() as connection:
+            # The ? placeholder keeps the ID separate from the SQL command.
             cursor = connection.execute("DELETE FROM animals WHERE animal_id = ?", (animal_id,))
+            # rowcount is 0 when no record had this ID, so nothing was deleted.
             if cursor.rowcount == 0:
                 return False, "That animal record no longer exists."
         return True, ""
     except sqlite3.Error:
+        # Show a clear message instead of letting the page crash.
         return False, "The database is unavailable. Please try again."
 
 
 def fetch_animal(animal_id: int) -> dict[str, Any] | None:
+    """Return one animal by its unique ID, or None if it does not exist."""
     with get_connection() as connection:
         row = connection.execute("SELECT * FROM animals WHERE animal_id = ?", (animal_id,)).fetchone()
     return dict(row) if row is not None else None
@@ -420,15 +427,19 @@ def fetch_animals(
     limit: int | None = None,
     size: str = "All sizes",
 ) -> list[dict[str, Any]]:
+    """Return the animals that match the search text and every chosen filter."""
+    # Conditions and their values are kept in separate lists for a parameterised query.
     clauses: list[str] = []
     parameters: list[Any] = []
 
     cleaned_search = _clean_text(search_text)
     if cleaned_search:
+        # % matches any characters, so part of a name or breed is enough.
         clauses.append("(name LIKE ? COLLATE NOCASE OR breed LIKE ? COLLATE NOCASE)")
         pattern = f"%{cleaned_search}%"
         parameters.extend((pattern, pattern))
 
+    # "All species" and "All sizes" are not in these lists, so they add no condition.
     if species in SPECIES:
         clauses.append("species = ?")
         parameters.append(species)
@@ -437,6 +448,7 @@ def fetch_animals(
         parameters.append(size)
 
     query = "SELECT * FROM animals"
+    # AND means an animal must meet every condition that was added.
     if clauses:
         query += " WHERE " + " AND ".join(clauses)
     # Keep the original seeded order so the named cartoon portraits appear with
@@ -452,6 +464,7 @@ def fetch_animals(
 
 
 def get_admin_summary() -> dict[str, int]:
+    """Count all animals and those missing an image or a full description."""
     with get_connection() as connection:
         row = connection.execute(
             """
@@ -470,6 +483,7 @@ def get_admin_summary() -> dict[str, int]:
 
 
 def profile_completion(animal: dict[str, Any]) -> int:
+    """Return the percentage of required profile fields that are filled in."""
     required_fields: Iterable[str] = (
         "name", "species", "breed", "age_years", "sex", "size",
         "exercise_needs", "home_type", "recommended_housing_level", "child_compatible", "other_pets",
@@ -483,6 +497,7 @@ def profile_completion(animal: dict[str, Any]) -> int:
 
 
 def format_age(age_years: Any) -> str:
+    """Turn an age into readable text, for example 1 yr or 2.5 yrs."""
     try:
         age = float(age_years)
     except (TypeError, ValueError):

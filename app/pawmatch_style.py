@@ -1,6 +1,14 @@
 """Shared pink styling for the PawMatch login and registration pages."""
 
+from pathlib import Path
+
 import streamlit as st
+
+
+GUIDANCE_NOTE = (
+    "Compatibility scores are guidance only. Adoption staff make the final decision."
+)
+READABILITY_CSS = Path(__file__).resolve().parent / "readability.css"
 
 
 def apply_pawmatch_style() -> None:
@@ -1916,6 +1924,7 @@ def apply_questionnaire_matches_style(active_page: str) -> None:
         """,
         unsafe_allow_html=True,
     )
+    st.html(READABILITY_CSS)
 
 
 def signed_in_main_column():
@@ -1940,6 +1949,8 @@ def _render_signed_in_sidebar() -> None:
     if st.button("Home", key="flow_nav_home", width="stretch"):
         st.switch_page("pages/1_Home.py")
     if st.button("Browse animals", key="flow_nav_animals", width="stretch"):
+        # Close any open profile so the full list of animals is shown.
+        st.session_state.pop("browse_animal_id", None)
         st.switch_page("pages/4_Browse_Animals.py")
     if st.button("Questionnaire", key="flow_nav_questionnaire", width="stretch"):
         st.switch_page("pages/3_Questionnaire.py")
@@ -2392,6 +2403,11 @@ def apply_admin_dashboard_style(active_view: str = "overview") -> None:
             background: #b73b51;
             color: white;
             font-weight: 850;
+        }}
+        .st-key-admin_delete_card [class*="st-key-cancel_delete_"] [data-testid="stButton"] button {{
+            border: 1px solid #d9a9b3;
+            background: white;
+            color: #6c3540;
         }}
         .st-key-admin_delete_card [data-testid="stButton"] button:disabled {{
             background: #eadde0;

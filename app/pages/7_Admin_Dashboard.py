@@ -56,12 +56,15 @@ apply_admin_dashboard_style(current_view)
 
 
 def change_view(view: str) -> None:
+    """Open the chosen admin section if it is one of the allowed views."""
     if view in VALID_VIEWS:
         st.session_state.admin_view = view
         st.rerun()
 
 
 def log_out() -> None:
+    """End the admin session and return to the login page."""
+    # Remove only PawMatch values so no login details are left in the session.
     for key in list(st.session_state.keys()):
         if key.startswith("admin_") or key in {
             "logged_in", "user_id", "user_name", "user_email", "role",
@@ -72,6 +75,7 @@ def log_out() -> None:
 
 
 def option_index(options: Sequence[Any], value: Any, default: int = 0) -> int:
+    """Return the position of a saved value so its drop-down shows it."""
     try:
         return list(options).index(value)
     except ValueError:
@@ -82,6 +86,7 @@ def option_index(options: Sequence[Any], value: Any, default: int = 0) -> int:
 
 
 def clean_date(value: Any) -> str:
+    """Format a stored date for the table, for example 23 Dec 2026."""
     text = str(value or "")
     try:
         return datetime.fromisoformat(text).strftime("%d %b %Y")
@@ -90,6 +95,7 @@ def clean_date(value: Any) -> str:
 
 
 def table_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Choose the columns shown in the read-only animal table."""
     return [
         {
             "ID": record["animal_id"],
@@ -105,6 +111,7 @@ def table_rows(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def render_metric(icon: str, label: str, value: int, note: str, tone: str) -> None:
+    """Display one summary card on the dashboard."""
     st.markdown(
         f"""
         <div class="admin-metric-card {tone}">
@@ -121,6 +128,7 @@ def render_metric(icon: str, label: str, value: int, note: str, tone: str) -> No
 
 
 def render_validation_errors(errors: dict[str, str]) -> None:
+    """List every validation error so they can all be corrected at once."""
     if not errors:
         return
     items = "".join(f"<li>{html.escape(message)}</li>" for message in errors.values())
@@ -532,6 +540,9 @@ with st.container(key="admin_page_shell"):
                     change_view("add")
 
     elif current_view == "manage":
+        # Keep the message's space when it clears, or the page jumps back to the Edit tab.
+        if not flash:
+            st.empty()
         st.markdown(
             """
             <div class="admin-section-heading">
@@ -585,6 +596,7 @@ with st.container(key="admin_page_shell"):
                         # Reuse the form and pre-fill it with this animal’s saved values.
                         render_animal_form("edit", selected)
                 with delete_tab:
+                    # Name the selected animal so the admin can check it is the right one.
                     with st.container(key="admin_delete_card", border=True):
                         st.markdown(
                             f"""
@@ -594,20 +606,35 @@ with st.container(key="admin_page_shell"):
                             """,
                             unsafe_allow_html=True,
                         )
-                        confirm = st.checkbox(
-                            f"I understand that {selected['name']}'s record will be permanently deleted.",
-                            key=f"confirm_delete_{selected_id}",
-                        )
-                        if st.button(
-                            "Delete animal record", key=f"delete_{selected_id}",
-                            type="primary", disabled=not confirm, width="stretch",
-                        ):
-                            success, message = delete_animal(int(selected_id))
-                            if success:
-                                st.session_state.pop("admin_selected_animal_id", None)
-                                st.session_state.admin_flash = f"{selected['name']}'s record was deleted."
+                        # The first press only asks. Nothing is deleted until it is confirmed.
+                        if st.session_state.get("admin_delete_id") != selected_id:
+                            if st.button("Delete animal record", key=f"delete_{selected_id}", width="stretch"):
+                                # Remember which animal is waiting to be confirmed.
+                                st.session_state.admin_delete_id = selected_id
                                 st.rerun()
-                            st.error(message)
+                        else:
+                            st.warning(f"Are you sure you want to delete {selected['name']}?", icon="⚠️")
+                            cancel_column, confirm_column = st.columns(2, gap="medium")
+                            with cancel_column:
+                                # Cancel clears the request and leaves the record unchanged.
+                                if st.button("Cancel", key=f"cancel_delete_{selected_id}", width="stretch"):
+                                    st.session_state.pop("admin_delete_id", None)
+                                    st.rerun()
+                            with confirm_column:
+                                if st.button(
+                                    "Yes, delete", key=f"confirm_delete_{selected_id}",
+                                    type="primary", width="stretch",
+                                ):
+                                    # Delete by ID because two animals could share a name.
+                                    success, message = delete_animal(int(selected_id))
+                                    st.session_state.pop("admin_delete_id", None)
+                                    if success:
+                                        # Forget the deleted animal, then reload the updated list.
+                                        st.session_state.pop("admin_selected_animal_id", None)
+                                        st.session_state.admin_flash = f"{selected['name']}'s record was deleted."
+                                        st.rerun()
+                                    # Only reached if the delete failed.
+                                    st.error(message)
 
     elif current_view == "add":
         with st.container(key="admin_add_card", border=True):

@@ -1,0 +1,57 @@
+/* Design target: body text of at least 16px (1rem) on the adopter pages. */
+.home-intro, .home-step-card p, .flow-page-header p, .profile-title p,
+.profile-description, .profile-fact, .need-line, .account-line,
+.no-matches-card, .completion-card p, .question-help, .flow-brand small,
+.animal-card-copy .animal-breed, .animal-card-copy .animal-facts,
+.animal-card-copy .animal-description, .match-meta, .match-reason,
+.match-category, .st-key-design_main label p,
+.st-key-design_main [data-testid="stCaptionContainer"] p,
+.st-key-design_main .stButton button p,
+.st-key-design_sidebar .stButton button p { font-size: 1rem !important; }
+
+/* Headings stay larger than the text below them. */
+.home-step-card h2, .profile-fact strong { font-size: 1.1rem !important; }
+.needs-card h2, .account-card h2, .animal-card-copy h3 { font-size: 1.25rem !important; }
+
+/* Darker text to meet the 4.5:1 contrast target on the pale backgrounds. */
+.home-intro, .home-step-card p, .flow-page-header p, .profile-description,
+.profile-fact, .need-line, .account-line,
+.animal-card-copy .animal-description { color: #5b4a53 !important; }
+.animal-card-copy .animal-breed, .profile-title p, .match-meta, .match-category { color: #b02a69 !important; }
+.match-reason { color: #24562f; }
+.match-reason.consideration, .unmet-line { color: #6b4708; }
+
+/* Match cards keep the design layout: rank, picture, details, then score. */
+[class*="st-key-match_card_"] {
+    margin-bottom: 1.15rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid #d8ced3;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 5px 9px rgba(65, 45, 55, .2);
+}
+[class*="st-key-match_card_"] .match-photo { width: 100%; }
+[class*="st-key-match_card_"] .match-name { padding: 0; }
+[class*="st-key-match_card_"] .stColumn:first-child { align-self: flex-start; }
+
+/* Each unmet requirement on an animal's profile. */
+.unmet-line {
+    margin: .35rem 0;
+    padding: .55rem .75rem;
+    border-radius: 8px;
+    background: #fff6e6;
+}
+
+/* The guidance note uses the PawMatch pink instead of Streamlit's blue. */
+.st-key-design_main [data-testid="stAlertContentInfo"] { color: #7a2450 !important; }
+.st-key-design_main [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: #fdebf4 !important; }
+
+/* On a phone the sidebar becomes a compact menu, as planned in the design. */
+@media (max-width: 900px) {
+    .st-key-design_sidebar { flex-direction: row !important; flex-wrap: wrap; gap: .5rem; padding: .8rem; }
+    .st-key-design_sidebar > div { width: auto !important; flex: 1 1 40%; }
+    .st-key-design_sidebar > div:first-child { flex-basis: 100%; }
+    .flow-brand { margin-bottom: .9rem; }
+    .st-key-design_sidebar .stButton > button { margin-bottom: 0; }
+    .st-key-flow_logout { margin-top: 0; }
+}

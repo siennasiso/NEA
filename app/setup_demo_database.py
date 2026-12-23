@@ -6,6 +6,7 @@ from pawmatch_matching import initialise_matching_tables
 
 
 def setup_demo_database() -> dict[str, int | bool | str]:
+    """Create the tables, admin account and sample animals."""
     initialise_database()
     initialise_animals_table()
     initialise_matching_tables()
@@ -20,6 +21,7 @@ def setup_demo_database() -> dict[str, int | bool | str]:
 
 
 def main() -> None:
+    """Run the setup and print what was created."""
     result = setup_demo_database()
     print(f"Database ready: {result['database']}")
     print(

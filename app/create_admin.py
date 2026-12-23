@@ -6,6 +6,7 @@ from pawmatch_auth import create_admin_user, initialise_database, validate_regis
 
 
 def main() -> None:
+    """Ask for the admin's details, validate them and save the account."""
     initialise_database()
     print("\nCreate a PawMatch administrator account\n")
     name = input("Full name: ").strip()
@@ -15,6 +16,7 @@ def main() -> None:
         age = int(input("Age: ").strip())
     except ValueError:
         age = None
+    # getpass hides the password while it is typed.
     password = getpass("Password: ")
     confirm_password = getpass("Confirm password: ")
 

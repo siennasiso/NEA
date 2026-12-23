@@ -19,6 +19,7 @@ from pawmatch_style import (
 )
 
 st.set_page_config(page_title="PawMatch | Questionnaire", page_icon="📝", layout="wide")
+# Only signed-in adopters can use this page. Admins go to their own dashboard.
 if not st.session_state.get("logged_in", False):
     st.switch_page("app.py")
 if st.session_state.get("role") == "admin":
@@ -28,6 +29,7 @@ apply_questionnaire_matches_style("questionnaire")
 st.html(Path(__file__).resolve().parents[1] / "questionnaire.css")
 initialise_matching_tables()
 
+# Each question stores its database field, wording and options (label, hint, saved value).
 QUESTIONS = (
     {
         "field": "garden_access",
@@ -95,6 +97,7 @@ def _initial_answers() -> dict[str, object | None]:
     """Load a saved response or return unanswered values for a new form."""
     previous = fetch_latest_response(int(st.session_state.user_id))
     fields = tuple(question["field"] for question in QUESTIONS)
+    # Fill in the last answers so an adopter can update them.
     if previous:
         return {field: previous[field] for field in fields}
     return {field: 0 if field == "hours_left_alone" else None for field in fields}
@@ -102,12 +105,14 @@ def _initial_answers() -> dict[str, object | None]:
 
 def _move_to(step: int) -> None:
     """Move to a valid question and update the dashboard's saved progress."""
+    # Keep the step between the first and last question.
     safe_step = max(0, min(len(QUESTIONS) - 1, step))
     st.session_state.questionnaire_step = safe_step
     st.session_state.questionnaire_progress = round((safe_step / len(QUESTIONS)) * 100)
     st.rerun()
 
 
+# Session state keeps the answers while Streamlit reruns the page between questions.
 if "questionnaire_answers" not in st.session_state:
     st.session_state.questionnaire_answers = _initial_answers()
 if "questionnaire_step" not in st.session_state:
@@ -120,12 +125,14 @@ answers = st.session_state.questionnaire_answers
 step = max(0, min(len(QUESTIONS) - 1, int(st.session_state.questionnaire_step)))
 question = QUESTIONS[step]
 field = str(question["field"])
+# Percentage shown in the progress bar.
 progress = round(((step + 1) / len(QUESTIONS)) * 100)
 
 main_column = signed_in_main_column()
 
 with main_column:
     with st.container(key="design_main"):
+        # After submitting, show the completion message instead of a question.
         if st.session_state.get("questionnaire_just_completed", False):
             st.markdown(
                 """
@@ -163,6 +170,7 @@ with main_column:
                 unsafe_allow_html=True,
             )
 
+            # Hours needs a number box. Every other question uses answer cards.
             if field == "hours_left_alone":
                 st.markdown(
                     f'<p class="question-help">{question["help"]}</p>',
@@ -196,6 +204,7 @@ with main_column:
                     width="stretch",
                 )
 
+            # Back keeps the saved answers, and Next needs an answer first.
             back_column, _, next_column = st.columns([1, 1.4, 1.27], gap="small")
             with back_column:
                 if st.button(
@@ -224,10 +233,12 @@ with main_column:
                     width="stretch",
                     disabled=not answer_is_present,
                 ):
+                    # Check all seven answers before anything is saved.
                     errors, cleaned = validate_questionnaire(answers)
                     if errors:
                         st.error("One or more answers are invalid. Please check each question.")
                     else:
+                        # Save the answers first because the matches need the response ID.
                         response_id = save_questionnaire_response(
                             int(st.session_state.user_id), cleaned
                         )

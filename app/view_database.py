@@ -70,6 +70,7 @@ def list_matches() -> None:
 
 
 def main() -> None:
+    """Read the chosen table name and print its records."""
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
         "table",
