@@ -331,6 +331,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             else str(defaults.get("image") or "")
         ),
     }
+    # Reuse the same field validation for both new animals and edits.
     validation_errors, cleaned = validate_animal(values)
     has_existing_image = bool(str(defaults.get("image") or "").strip())
     has_seeded_image = animal_image_path(name).is_file()
@@ -358,6 +359,7 @@ def render_animal_form(mode: str, record: dict[str, Any] | None = None) -> None:
             # Refresh the dashboard to display the saved record.
             st.rerun()
     else:
+        # Save the edited fields to the selected animal instead of inserting a new row.
         success, message = update_animal(int(animal_id), cleaned)
         if success:
             st.session_state.admin_flash = f"{cleaned['name']}'s record was updated."

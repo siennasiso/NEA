@@ -371,6 +371,7 @@ def create_animal(animal: dict[str, Any]) -> tuple[bool, int | None, str]:
 
 
 def update_animal(animal_id: int, animal: dict[str, Any]) -> tuple[bool, str]:
+    # Update the existing record identified by its unique animal ID.
     try:
         with get_connection() as connection:
             cursor = connection.execute(
@@ -383,8 +384,10 @@ def update_animal(animal_id: int, animal: dict[str, Any]) -> tuple[bool, str]:
                     updated_at = CURRENT_TIMESTAMP
                 WHERE animal_id = ?
                 """,
+                # Parameterised values keep the edit scoped to the selected record.
                 (*_database_values(animal), animal_id),
             )
+            # Detect when no saved record matches the selected animal ID.
             if cursor.rowcount == 0:
                 return False, "That animal record no longer exists."
         return True, ""
