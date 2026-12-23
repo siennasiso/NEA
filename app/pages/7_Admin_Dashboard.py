@@ -460,7 +460,7 @@ with st.container(key="admin_page_shell"):
         if st.button("＋ Add new animal", key="admin_header_add", type="primary", width="stretch"):
             change_view("add")
 
-    # Add and delete messages belong in Manage Animals, not the page header.
+    # Add-animal messages go above the list; deletion has a separate message below its controls.
     flash = st.session_state.pop("admin_flash", None)
 
     metric_cols = st.columns(2, gap="medium")
@@ -554,7 +554,7 @@ with st.container(key="admin_page_shell"):
             """,
             unsafe_allow_html=True,
         )
-        # Keep add/delete confirmation near the records; edit confirmation stays below Save changes.
+        # Confirm newly added records here; edit/delete feedback appears beside its own button.
         if flash:
             st.success(str(flash), icon="✅")
         with st.container(key="admin_filter_card", border=True):
@@ -595,7 +595,14 @@ with st.container(key="admin_page_shell"):
             # Load the full saved record before displaying the edit form.
             selected = fetch_animal(int(selected_id))
             if selected:
-                edit_tab, delete_tab = st.tabs(["Edit selected record", "Delete selected record"])
+                # Keep the Delete tab visible after its confirmation causes a page rerun.
+                if st.session_state.get("admin_delete_notice"):
+                    st.session_state["admin_record_tabs"] = "Delete selected record"
+                edit_tab, delete_tab = st.tabs(
+                    ["Edit selected record", "Delete selected record"],
+                    key="admin_record_tabs",
+                    on_change="rerun",
+                )
                 with edit_tab:
                     with st.container(key="admin_edit_card", border=True):
                         # Reuse the form and pre-fill it with this animal’s saved values.
@@ -636,10 +643,22 @@ with st.container(key="admin_page_shell"):
                                     if success:
                                         # Forget the deleted animal, then reload the updated list.
                                         st.session_state.pop("admin_selected_animal_id", None)
-                                        st.session_state.admin_flash = f"{selected['name']}'s record was deleted."
+                                        # Keep deletion feedback for display below the delete controls.
+                                        st.session_state.admin_delete_notice = f"{selected['name']}'s record was deleted."
                                         st.rerun()
                                     # Only reached if the delete failed.
                                     st.error(message)
+
+                        # Show the success message below Delete, not above the animal table.
+                        delete_notice = st.session_state.pop("admin_delete_notice", None)
+                        if delete_notice:
+                            st.success(str(delete_notice), icon="✅")
+
+        else:
+            # If the final animal was deleted, there is no Delete tab to display the notice.
+            delete_notice = st.session_state.pop("admin_delete_notice", None)
+            if delete_notice:
+                st.success(str(delete_notice), icon="✅")
 
     elif current_view == "add":
         with st.container(key="admin_add_card", border=True):
