@@ -1961,6 +1961,8 @@ def _render_signed_in_sidebar() -> None:
             "logged_in", "user_id", "user_name", "user_email", "role",
             "questionnaire_progress", "questionnaire_complete", "match_count",
             "questionnaire_answers", "questionnaire_step", "latest_response_id",
+            # Clear the completion screen before another user logs in.
+            "questionnaire_just_completed",
         ):
             st.session_state.pop(state_key, None)
         st.switch_page("app.py")

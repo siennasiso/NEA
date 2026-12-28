@@ -233,12 +233,8 @@ with main_column:
                     width="stretch",
                     disabled=not answer_is_present,
                 ):
-                    # TEMPORARY DEBUG: Check whether clicking Submit reaches Python.
-                    print("DEBUG 1: Submit button clicked", flush=True)
                     # Check all seven answers before anything is saved.
                     errors, cleaned = validate_questionnaire(answers)
-                    # TEMPORARY DEBUG: Check whether validation is preventing submission.
-                    print("DEBUG 2: Validation errors:", errors, flush=True)
                     if errors:
                         st.error("One or more answers are invalid. Please check each question.")
                     else:
@@ -246,8 +242,6 @@ with main_column:
                         response_id = save_questionnaire_response(
                             int(st.session_state.user_id), cleaned
                         )
-                        # TEMPORARY DEBUG: Confirm SQLite inserted the response.
-                        print("DEBUG 3: Saved response ID:", response_id, flush=True)
                         results = calculate_and_store_matches(response_id, cleaned)
                         st.session_state.questionnaire_answers = cleaned
                         st.session_state.questionnaire_complete = True
