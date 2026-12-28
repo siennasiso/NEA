@@ -61,7 +61,7 @@ with main_column:
                     st.switch_page("pages/3_Questionnaire.py")
         with account_column:
             with st.container(key="animal_card_home_account"):
-                st.markdown('<div class="home-action-icon">👤</div><div class="animal-card-copy"><h3>My account</h3><p class="animal-description">View your details and return to your latest matches.</p></div>', unsafe_allow_html=True)
+                st.markdown('<div class="home-action-icon">👤</div><div class="animal-card-copy"><h3>My account</h3><p class="animal-description">View your details and questionnaire progress.</p></div>', unsafe_allow_html=True)
                 if st.button("View account", key="home_account", width="stretch"):
                     st.switch_page("pages/5_My_Account.py")
 
