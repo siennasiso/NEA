@@ -19,9 +19,6 @@ from pawmatch_style import (
 )
 
 st.set_page_config(page_title="PawMatch | Questionnaire", page_icon="📝", layout="wide")
-
-# Set to True when the matching feature is ready to be shown to adopters.
-SHOW_COMPLETION_MATCHES_BUTTON = False
 # Only signed-in adopters can use this page. Admins go to their own dashboard.
 if not st.session_state.get("logged_in", False):
     st.switch_page("app.py")
@@ -147,11 +144,9 @@ with main_column:
                 """,
                 unsafe_allow_html=True,
             )
-            # Hide matches until Section 7 is ready; keep the navigation code for later.
-            if SHOW_COMPLETION_MATCHES_BUTTON:
-                if st.button("View matches", key="view_matches_primary", type="primary", width="stretch"):
-                    st.session_state.questionnaire_just_completed = False
-                    st.switch_page("pages/6_My_Matches.py")
+            if st.button("View matches", key="view_matches_primary", type="primary", width="stretch"):
+                st.session_state.questionnaire_just_completed = False
+                st.switch_page("pages/6_My_Matches.py")
             if st.button("Update my answers", key="flow_back", width="stretch"):
                 st.session_state.questionnaire_just_completed = False
                 st.rerun()
