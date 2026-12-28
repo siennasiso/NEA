@@ -147,7 +147,7 @@ with main_column:
             if st.button("View matches", key="view_matches_primary", type="primary", width="stretch"):
                 st.session_state.questionnaire_just_completed = False
                 st.switch_page("pages/6_My_Matches.py")
-            if st.button("Back to questionnaire", key="flow_back", width="stretch"):
+            if st.button("Update my answers", key="flow_back", width="stretch"):
                 st.session_state.questionnaire_just_completed = False
                 st.rerun()
             st.stop()
